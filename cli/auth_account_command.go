@@ -164,7 +164,7 @@ func configureAuthAccountCommand(auth commandHost) {
 	edit.Flag("operator", "Operator to add the account to").StringVar(&c.operatorName)
 	addCreateFlags(edit, false)
 
-	ls := acct.Command("ls", "List Accounts").Action(c.lsAction)
+	ls := acct.Command("list", "List Accounts").Alias("ls").Action(c.lsAction)
 	ls.Tag("scope:system", "impact:ro")
 	ls.Arg("operator", "Operator to act on").StringVar(&c.operatorName)
 	ls.Flag("names", "Show just the Account names").UnNegatableBoolVar(&c.listNames)
@@ -216,7 +216,7 @@ func configureAuthAccountCommand(auth commandHost) {
 	impEdit.Flag("traceable", "Enable tracing messages across Stream imports").IsSetByUser(&c.allowTraceIsSet).UnNegatableBoolVar(&c.allowTrace)
 	impEdit.Flag("operator", "Operator hosting the account").StringVar(&c.operatorName)
 
-	impLs := imports.Command("ls", "List Imports").Alias("list").Action(c.importLsAction)
+	impLs := imports.Command("list", "List Imports").Alias("ls").Action(c.importLsAction)
 	impLs.Tag("scope:system", "impact:ro")
 	impLs.Arg("account", "Account to act on").StringVar(&c.accountName)
 	impLs.Arg("operator", "Operator to act on").StringVar(&c.operatorName)
@@ -265,7 +265,7 @@ func configureAuthAccountCommand(auth commandHost) {
 	expEdit.Flag("token-position", "The position to use for the Account name").UintVar(&c.tokenPosition)
 	expEdit.Flag("advertise", "Advertise the Export").IsSetByUser(&c.advertiseIsSet).BoolVar(&c.advertise)
 
-	expLs := exports.Command("ls", "List Exports").Alias("list").Action(c.exportLsAction)
+	expLs := exports.Command("list", "List Exports").Alias("ls").Action(c.exportLsAction)
 	expLs.Tag("scope:system", "impact:ro")
 	expLs.Arg("account", "Account to act on").StringVar(&c.accountName)
 	expLs.Flag("operator", "Operator to act on").StringVar(&c.operatorName)
@@ -307,7 +307,7 @@ func configureAuthAccountCommand(auth commandHost) {
 	skInfo.Flag("operator", "Operator to act on").StringVar(&c.operatorName)
 	skInfo.Flag("json", "Produce JSON output").Short('j').UnNegatableBoolVar(&c.json)
 
-	skls := sk.Command("ls", "List Signing Keys").Alias("list").Action(c.skListAction)
+	skls := sk.Command("list", "List Signing Keys").Alias("ls").Action(c.skListAction)
 	skls.Tag("scope:system", "impact:ro")
 	skls.Arg("account", "Account to act on").StringVar(&c.accountName)
 	skls.Flag("operator", "Operator to act on").StringVar(&c.operatorName)
@@ -331,7 +331,7 @@ func configureAuthAccountCommand(auth commandHost) {
 	mappingsaAdd.Flag("operator", "Operator to act on").StringVar(&c.operatorName)
 	mappingsaAdd.Flag("config", "json or yaml file to read configuration from").ExistingFileVar(&c.inputFile)
 
-	mappingsls := mappings.Command("ls", "List mappings").Alias("list").Action(c.mappingListAction)
+	mappingsls := mappings.Command("list", "List mappings").Alias("ls").Action(c.mappingListAction)
 	mappingsls.Tag("scope:system", "impact:ro")
 	mappingsls.Arg("account", "Account to list the mappings from").StringVar(&c.accountName)
 	mappingsls.Flag("operator", "Operator to act on").StringVar(&c.operatorName)

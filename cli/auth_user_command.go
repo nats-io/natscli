@@ -105,7 +105,7 @@ func configureAuthUserCommand(auth commandHost) {
 	addCreateFlags(edit, true)
 	edit.Flag("credential", "Writes credentials to a file").StringVar(&c.credFile)
 
-	ls := user.Command("ls", "List users").Action(c.lsAction)
+	ls := user.Command("list", "List users").Alias("ls").Action(c.lsAction)
 	ls.Tag("scope:system", "impact:ro")
 	ls.Arg("account", "Account to query").StringVar(&c.accountName)
 	ls.Flag("operator", "Operator holding the Account").StringVar(&c.operatorName)
