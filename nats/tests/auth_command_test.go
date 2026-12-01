@@ -206,3 +206,25 @@ func TestMapping(t *testing.T) {
 		}
 	})
 }
+
+func TestAccountAdd(t *testing.T) {
+	t.Run("--key operator signing key", func(t *testing.T) {
+		tempDir = t.TempDir()
+		t.Setenv("XDG_CONFIG_HOME", tempDir)
+		t.Setenv("XDG_DATA_HOME", tempDir)
+
+		runNatsCli(t, "auth operator add test_operator --signing-key")
+		sk := strings.TrimSpace(string(runNatsCli(t, "auth operator keys list test_operator")))
+
+		output := string(runNatsCli(t, fmt.Sprintf("auth account add test_account --operator=test_operator --defaults --key=%s", sk)))
+		fields := map[string]any{
+			"Configuration": map[string]any{
+				"Issuer": sk,
+			},
+		}
+		err := expectMatchJSON(t, output, fields)
+		if err != nil {
+			t.Errorf("account not issued by operator signing key: %s. %s", err, output)
+		}
+	})
+}

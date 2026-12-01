@@ -148,7 +148,7 @@ func configureAuthAccountCommand(auth commandHost) {
 	add.Tag("scope:system", "impact:rw")
 	add.Arg("account", "Unique name for this Account").StringVar(&c.accountName)
 	add.Flag("operator", "Operator to add the account to").StringVar(&c.operatorName)
-	add.Flag("key", "The public key to use when signing the user").StringVar(&c.signingKey)
+	add.Flag("key", "The operator signing key to sign the account with").StringVar(&c.signingKey)
 	addCreateFlags(add, false)
 	add.Flag("defaults", "Accept default values without prompting").UnNegatableBoolVar(&c.defaults)
 
@@ -1041,14 +1041,6 @@ func (c *authAccountCommand) addAction(_ *fisk.ParseContext) error {
 	acct, err := operator.Accounts().Add(c.accountName)
 	if err != nil {
 		return err
-	}
-
-	if c.signingKey != "" {
-		_, key, err := au.SelectSigningKey(acct, c.signingKey, false)
-		if err != nil {
-			return err
-		}
-		c.signingKey = key
 	}
 
 	if c.signingKey != "" {
