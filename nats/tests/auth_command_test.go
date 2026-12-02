@@ -148,7 +148,7 @@ func TestMapping(t *testing.T) {
 			teardown(t)
 		})
 
-		colums := map[string]*regexp.Regexp{
+		columns := map[string]*regexp.Regexp{
 			"top":    regexp.MustCompile("Subject mappings for account test_account"),
 			"middle": regexp.MustCompile("Source Subject │ Target Subject │ Weight │ Cluster"),
 			"bottom": regexp.MustCompile("test.a         │ test.b         │    100"),
@@ -157,7 +157,7 @@ func TestMapping(t *testing.T) {
 		runNatsCli(t, fmt.Sprintf("auth account mappings add %s test.a test.b 100 --operator=%s", accountName, operatorName))
 		output := runNatsCli(t, fmt.Sprintf("auth account mappings ls %s --operator=%s", accountName, operatorName))
 
-		for name, pattern := range colums {
+		for name, pattern := range columns {
 			if !pattern.Match(output) {
 				t.Errorf("%s value does not match expected %s", name, pattern)
 			}

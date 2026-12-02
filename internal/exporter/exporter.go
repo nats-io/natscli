@@ -103,7 +103,7 @@ func NewExporter(ns string, f string) (*Exporter, error) {
 
 // Describe implements prometheus.Collector
 func (e *Exporter) Describe(ch chan<- *prometheus.Desc) {
-	// we have dynamic metrics so we cant really do this all upfront at the moment
+	// we have dynamic metrics so we can't really do this all upfront at the moment
 	//
 	// according to https://github.com/prometheus/client_golang/issues/47 doing nothing
 	// here is the right, if discouraged, thing to do here.
