@@ -68,6 +68,7 @@ type SrvRequestCmd struct {
 	nc *nats.Conn
 
 	jsServerOnly         bool
+	jsMetaOnly           bool
 	jsEnabled            bool
 	leafRemotesConnected bool
 
@@ -132,6 +133,7 @@ func configureServerRequestCommand(srv *fisk.CmdClause) {
 	healthz.Arg("wait", "Wait for a certain number of responses").Uint32Var(&c.waitFor)
 	healthz.Flag("js-enabled", "Checks that JetStream should be enabled on all servers").Short('J').BoolVar(&c.jsEnabled)
 	healthz.Flag("server-only", "Restricts the health check to the JetStream server only, do not check streams and consumers").Short('S').BoolVar(&c.jsServerOnly)
+	healthz.Flag("meta-only", "Restricts the health check to the JetStream meta group only").BoolVar(&c.jsMetaOnly)
 	healthz.Flag("leaf-remotes-connected", "Checks that all enabled Leafnode remotes are connected").BoolVar(&c.leafRemotesConnected)
 	healthz.Flag("account", "Check only a specific Account").StringVar(&c.account)
 	healthz.Flag("stream", "Check only a specific Stream").StringVar(&c.stream)
@@ -436,6 +438,7 @@ func (c *SrvRequestCmd) healthz(_ *fisk.ParseContext) error {
 	responses, err := src.Healthz(zmonitor.HealthzOptionsV1{
 		JSEnabledOnly:        c.jsEnabled,
 		JSServerOnly:         c.jsServerOnly,
+		JSMetaOnly:           c.jsMetaOnly,
 		LeafRemotesConnected: c.leafRemotesConnected,
 		Details:              c.includeDetails,
 		Account:              c.account,

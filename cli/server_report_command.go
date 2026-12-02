@@ -59,6 +59,7 @@ type SrvReportCmd struct {
 	gatewayName             string
 	jsEnabled               bool
 	jsServerOnly            bool
+	jsMetaOnly              bool
 	leafRemotesConnected    bool
 	stream                  string
 	consumer                string
@@ -138,6 +139,7 @@ func configureServerReportCommand(srv *fisk.CmdClause) {
 	health.Arg("limit", "Limit the responses to a certain amount of servers").IntVar(&c.waitFor)
 	health.Flag("js-enabled", "Checks that JetStream should be enabled on all servers").Short('J').BoolVar(&c.jsEnabled)
 	health.Flag("server-only", "Restricts the health check to the JetStream server only, do not check streams and consumers").Short('S').BoolVar(&c.jsServerOnly)
+	health.Flag("meta-only", "Restricts the health check to the JetStream meta group only").BoolVar(&c.jsMetaOnly)
 	health.Flag("leaf-remotes-connected", "Checks that all enabled Leafnode remotes are connected").BoolVar(&c.leafRemotesConnected)
 	health.Flag("account", "Check only a specific Account").StringVar(&c.account)
 	health.Flag("stream", "Check only a specific Stream").StringVar(&c.stream)
@@ -341,6 +343,7 @@ func (c *SrvReportCmd) reportHealth(_ *fisk.ParseContext) error {
 	responses, err := src.Healthz(zmonitor.HealthzOptionsV1{
 		JSEnabledOnly:        c.jsEnabled,
 		JSServerOnly:         c.jsServerOnly,
+		JSMetaOnly:           c.jsMetaOnly,
 		LeafRemotesConnected: c.leafRemotesConnected,
 		Account:              c.account,
 		Stream:               c.stream,
