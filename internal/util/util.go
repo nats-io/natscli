@@ -437,11 +437,11 @@ func BarGraph(w io.Writer, data map[string]float64, caption string, width int, b
 
 // ProgressWidth calculates progress bar width for uiprogress:
 //
-// if it cant figure out the width, assume 80
+// if it can't figure out the width, assume 80
 // if the width is too small, set it to minWidth and just live with the overflow
 //
 // this ensures a reasonable progress size, ideally we should switch over
-// to a spinner for < minWidth rather than cause overflows, but thats for later.
+// to a spinner for < minWidth rather than cause overflows, but that's for later.
 func ProgressWidth() int {
 	w, _, err := terminal.GetSize(int(os.Stdout.Fd()))
 	if err != nil {

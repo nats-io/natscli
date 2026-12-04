@@ -494,7 +494,7 @@ func TestBackupStream(t *testing.T) {
 		output := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup stream %s %s", srv.ClientURL(), name, tmpDir)))
 		if !expectMatchLine(t, output, fmt.Sprintf("Starting backup of Stream \"%s\"", name)) ||
 			!expectMatchLine(t, output, "done") {
-			t.Errorf("Unexecpted output :%s", output)
+			t.Errorf("Unexpected output :%s", output)
 		}
 		return nil
 	})
@@ -510,7 +510,7 @@ func TestBackupRestoreStream(t *testing.T) {
 		output := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup restore stream %s", srv.ClientURL(), tmpDir)))
 		if !expectMatchLine(t, output, fmt.Sprintf("Starting restore of Stream \"%s\"", name)) ||
 			!expectMatchLine(t, output, fmt.Sprintf("Restored stream \"%s\" in \\d+s", name)) {
-			t.Errorf("Unexecpted output :%s", output)
+			t.Errorf("Unexpected output :%s", output)
 		}
 		return nil
 	})

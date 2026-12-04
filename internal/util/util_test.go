@@ -53,7 +53,7 @@ func TestCompactStrings(t *testing.T) {
 
 	result := CompactStrings(names)
 	if !cmp.Equal(result, []string{"broker-broker-2", "broker-broker-0", "broker-broker-1"}) {
-		t.Fatalf("Recevied %#v", result)
+		t.Fatalf("Received %#v", result)
 	}
 
 	names = []string{
@@ -63,7 +63,7 @@ func TestCompactStrings(t *testing.T) {
 	}
 	result = CompactStrings(names)
 	if !cmp.Equal(result, names) {
-		t.Fatalf("Recevied %#v", result)
+		t.Fatalf("Received %#v", result)
 	}
 
 	names = []string{
@@ -73,7 +73,7 @@ func TestCompactStrings(t *testing.T) {
 	}
 	result = CompactStrings(names)
 	if !cmp.Equal(result, []string{"broker-broker-2.broker-broker-ss.choria", "broker-broker-0.broker-broker-ss.choria", "broker-broker-1.broker-broker-ss.other"}) {
-		t.Fatalf("Recevied %#v", result)
+		t.Fatalf("Received %#v", result)
 	}
 }
 

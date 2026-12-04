@@ -14,7 +14,7 @@ A command line utility to interact with and manage NATS.
 * Benchmarking and Latency testing
 * Deep system account inspection and reporting
 * Configuration context maintenance
-* NATS eco-system schema registry
+* NATS ecosystem schema registry
 * Monitoring of Streams, Consumers, Services, Servers and Credentials
 
 ### Installation
@@ -121,7 +121,7 @@ nats ctx -- -
 
 ### Configuration file
 
-nats-cli stores contextes in `~/.config/nats/context`. Those contextes are stored as JSON documents. You can find the description and expected value for this configuration file by running `nats --help` and look for the global flags.
+nats-cli stores contexts in `~/.config/nats/context`. Those contexts are stored as JSON documents. You can find the description and expected value for this configuration file by running `nats --help` and look for the global flags.
 
 ### JetStream management
 
@@ -218,7 +218,7 @@ Output
 [#48] Matched reply on "_INBOX.12345"
 ```
 
-sub --match-replies --dump subject.name
+nats sub --match-replies --dump subject.name
 ```
 Output
 X.json
@@ -251,7 +251,7 @@ nats sub cli.demo --queue=Q1
 
 ### Service Requests and Creation
 
-NATS supports a RPC mechanism where a service received Requests and replies with data in response.
+NATS supports an RPC mechanism where a service received Requests and replies with data in response.
 
 ```
 nats reply 'cli.weather.>' "Weather Service" 
@@ -303,7 +303,7 @@ Now the `nats` CLI parses the subject, extracts the `{london,newyork}` from the 
 
 Additional to the raw output of messages using `nats sub` and `nats stream view` you can also translate the message data by running it through a command. 
 
-The command receives the message data as raw bytes through stdin and the output of the command will be the shown output for the message. There is the additional possibility to add the filter subject by using `{{Subject}}` as part of the arguments for the tranlation command.
+The command receives the message data as raw bytes through stdin and the output of the command will be the shown output for the message. There is the additional possibility to add the filter subject by using `{{Subject}}` as part of the arguments for the translation command.
 
 #### Examples for using the translation feature:
 
@@ -449,7 +449,7 @@ Output
 Sub stats: 621,415 msgs/sec ~ 75.86 MB/sec
 ```
 
-Similarily you can benchmark synchronous request-reply type of interactions using the NATS service functionality through the `nats service serve` and `nats service request` commands. For example you can first start 2 service instances in one window
+Similarly you can benchmark synchronous request-reply type of interactions using the NATS service functionality through the `nats service serve` and `nats service request` commands. For example you can first start 2 service instances in one window
 
 ```
 nats bench service serve test.service --clients 2
@@ -541,7 +541,7 @@ Various flags exist to adjust message size and target rates, see `nats latency -
 
 ## Super Cluster observation
 
-NATS publish a number of events and have a Request-Reply API that expose a wealth of internal information about the
+NATS publishes several events and provides a Request-Reply API that expose a wealth of internal information about the
 state of the network.
 
 For most of these features you will need a [System Account](https://docs.nats.io/nats-server/configuration/sys_accounts)
@@ -618,8 +618,8 @@ Listening for Authentication Errors events on $SYS.SERVER.*.CLIENT.AUTH.ERR
 
 ### Super Cluster Discovery and Observation
 
-When a cluster or super cluster of NATS servers is configured with a system account a wealth of information is available
-via internal APIs, the `nats` tool can interact with these and observe your servers.
+When a NATS cluster or supercluster is configured with a system account a wealth of information is available
+via internal APIs. The `nats` tool can interact with these and observe your cluster servers.
 
 A quick view of the available servers and your network RTT to each can be seen with `nats server ping`:
 
@@ -672,7 +672,7 @@ Output
 +---------+------------+-------------------+-------------------+-------------+
 ```
 
-Data from a specific server can be accessed using it's server name or ID:
+Data from a specific server can be accessed using its server name or ID:
 
 ```
 nats server info nc1-c1 
@@ -740,8 +740,8 @@ Additional raw information in JSON format can be retrieved using the `nats serve
 
 ### Monitoring
 
-The `nats server check` command provides numerous monitoring utilities that supports the popular Nagios exist code based
-protocol, a format compatible with Prometheus `textfile` format and a human friendly textual output.
+The `nats server check` command provides numerous monitoring utilities that supports the popular Nagios exit-code-based
+protocol, a format compatible with Prometheus `textfile` format and a human-friendly textual output.
 
 Using these tools one can create monitors for various aspects of NATS Server, JetStream and KV.
 
@@ -773,7 +773,7 @@ mirror is behind, this means the mirror or source do not have complete data and 
 `--seen-critical=DURATION` Critical threshold for how long ago the source or mirror should have been seen. During 
 network outages or problems with the foreign Stream this time would increase.  The duration can be a string like `5m`.
 
-`--min-sources=SOURCES`, `--max-sources=SOURCES` Minimum and Maximum number of sources to expect, this allow you to 
+`--min-sources=SOURCES`, `--max-sources=SOURCES` Minimum and maximum number of sources to expect, this allow you to 
 monitor that in a dynamically configured environment that the set number of sources are configured.
 
 `--peer-expect=SERVERS` Number of cluster replicas to expect, again allowing an assertion that the configuration does
@@ -783,7 +783,7 @@ not change unexpectedly
 this number of operations will result in a critical error
 
 `--peer-seen-critical=DURATION` Critical threshold for how long ago a cluster peer should have been seen, this is 
-sumular to the lag on Sources and Mirrors but checks the lag in the Raft cluster.
+similar to the lag on Sources and Mirrors but checks the lag in the Raft cluster.
 
 `--msgs-warn=MSGS` and `--msgs-critical=MSGS` Checks the number of messages in the stream, if warn is smaller than 
 critical the check will alert for fewer messages than the thresholds.
@@ -794,21 +794,21 @@ bigger than critical the logic will be inverted ensuring that no more than the t
 ##### Consumers
 
 The consumer check is concerned with message flow through a consumer and have various adjustable thresholds in duration
-and count to detect stalled consumers, consumers with no active clients, consumers with slow clients or ones where 
-processing the messages are failing.
+and count to detect stalled consumers, consumers with no active clients, consumers with slow clients or ones where
+message processing is failing.
 
 A suggested pattern is publishing canary messages into the stream regularly, perhaps with the header `Canary: 1` set, 
 and having applications just ACK and discard those messages. This way even in idle times the end to end flow of messages 
 can be monitored.
 
-`--outstanding-ack-critical=-1` Maximum number of outstanding acks to allow, this allow you to alert on the scenario 
-where clients consuming messages are slow to process messages and the number of outstanding acks are growing.  Once this
-hits the configured max the consumer will stall.
+`--outstanding-ack-critical=-1` Maximum number of outstanding acks to allow, this allows you to alert on the scenario 
+where clients consuming messages are slow to process messages and the number of outstanding acks are growing. Once this
+reaches the configured maximum, the consumer will stall.
 
 `--waiting-critical=-1` Maximum number of waiting pulls to allow
 
 `--unprocessed-critical=-1` Maximum number of unprocessed messages to allow, this indicates how far behind the end 
-of the stream the consumer is, in work queue scenarios this will indicate a alert if the amount of outstanding work 
+of the stream the consumer is, in work queue scenarios this will trigger an alert if the amount of outstanding work 
 grows.
 
 `--last-delivery-critical=0s` This is the time duration since the last delivery to a client, if this number grows it 

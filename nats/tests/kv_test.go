@@ -310,7 +310,7 @@ func TestCLIEdit(t *testing.T) {
 	withJSServer(t, func(t *testing.T, srv *server.Server, nc *nats.Conn, mgr *jsm.Manager) error {
 		cfg := jetstream.KeyValueConfig{
 			Bucket:       "T",
-			Description:  "This is an old descrption",
+			Description:  "This is an old description",
 			MaxValueSize: 44,
 			History:      44,
 			TTL:          44 * time.Second,
