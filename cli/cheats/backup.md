@@ -2,6 +2,9 @@
 nats backup stream ORDERS backups/orders/$(date +%Y-%m-%d)
 nats backup restore stream backups/orders/$(date +%Y-%m-%d)
 
+# Override stream settings during restore without changing the backup
+nats backup restore stream ./orders-backup --max-age=7d --replicas=1
+
 # To backup all JetStream streams
 nats backup account /path/to/backup --check
 
