@@ -74,6 +74,7 @@ type streamCmd struct {
 	maxMsgSizeString       string
 	maxMsgSize             int64
 	maxConsumers           int
+	maxConsumersSet        bool
 	reportSortConsumers    bool
 	reportSortMsgs         bool
 	reportSortName         bool
@@ -209,7 +210,7 @@ func (c *streamCmd) configFlags(f *fisk.CmdClause, edit bool) {
 	}
 	f.Flag("max-age", "Maximum age of messages to keep").Default("").StringVar(&c.maxAgeLimit)
 	f.Flag("max-bytes", "Maximum bytes to keep").PlaceHolder("BYTES").StringVar(&c.maxBytesLimitString)
-	f.Flag("max-consumers", "Maximum number of consumers to allow").Default("-1").IntVar(&c.maxConsumers)
+	f.Flag("max-consumers", "Maximum number of consumers to allow").IsSetByUser(&c.maxConsumersSet).Default("-1").IntVar(&c.maxConsumers)
 	f.Flag("max-msg-size", "Maximum size any 1 message may be").PlaceHolder("BYTES").StringVar(&c.maxMsgSizeString)
 	f.Flag("max-msgs", "Maximum amount of messages to keep").Default("0").Int64Var(&c.maxMsgLimit)
 	f.Flag("max-msgs-per-subject", "Maximum amount of messages to keep per subject").Default("0").Int64Var(&c.maxMsgPerSubjectLimit)
@@ -1725,7 +1726,7 @@ func (c *streamCmd) copyAndEditStream(cfg api.StreamConfig) (api.StreamConfig, e
 		cfg.MaxMsgSize = int32(c.maxMsgSize)
 	}
 
-	if c.maxConsumers != -1 {
+	if c.maxConsumersSet {
 		cfg.MaxConsumers = c.maxConsumers
 	}
 

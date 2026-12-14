@@ -541,9 +541,12 @@ func TestBackupRestoreStreamEditFlags(t *testing.T) {
 		}
 
 		checkErr(t, mgr.DeleteStream(name), "delete failed")
-		runNatsCli(t, fmt.Sprintf("--server='%s' s restore '%s' --ack --max-bytes=2MiB", srv.ClientURL(), dir))
+		runNatsCli(t, fmt.Sprintf("--server='%s' s restore '%s' --ack --max-bytes=2MiB --max-consumers=-1", srv.ClientURL(), dir))
 		stream, err = mgr.LoadStream(name)
 		checkErr(t, err, "restored stream missing: %v", err)
+		if stream.MaxConsumers() != -1 {
+			t.Errorf("expected unlimited consumers, got %d", stream.MaxConsumers())
+		}
 		if stream.NoAck() || stream.MaxBytes() != 2*1024*1024 {
 			t.Errorf("expected stream restore overrides, got %+v", stream.Configuration())
 		}
