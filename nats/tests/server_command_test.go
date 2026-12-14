@@ -161,6 +161,38 @@ func TestServerCheck(t *testing.T) {
 		})
 	})
 
+	t.Run("stream action with last message thresholds", func(t *testing.T) {
+		withJSServer(t, func(t *testing.T, srv *server.Server, nc *nats.Conn, mgr *jsm.Manager) error {
+			_, err := mgr.NewStream("TEST_STREAM", jsm.Subjects("ORDERS.*"))
+			if err != nil {
+				t.Fatalf("unable to create stream: %s", err)
+			}
+
+			cmd := fmt.Sprintf("--server='%s' server check stream --stream=TEST_STREAM --last-msg-warn=1m --last-msg-critical=1h --format=json", srv.ClientURL())
+
+			// a critical check exits non-zero, which go run reports after the JSON
+			output, _ := runNatsCliWithInput(t, "", cmd)
+			if !strings.Contains(string(output), `"CRITICAL"`) || !strings.Contains(string(output), `"No messages"`) {
+				t.Errorf("expected a critical result for an empty stream: %s", output)
+			}
+
+			_, err = nc.Request("ORDERS.new", []byte("1"), time.Second)
+			if err != nil {
+				t.Fatalf("publish failed: %s", err)
+			}
+
+			output = runNatsCli(t, cmd)
+			err = expectMatchJSON(t, string(output), map[string]any{
+				"status": "OK",
+				"ok":     []any{"0 sources", `Last message \d+s ago`},
+			})
+			if err != nil {
+				t.Error(err)
+			}
+			return nil
+		})
+	})
+
 	t.Run("consumer action", func(t *testing.T) {
 		withJSServer(t, func(t *testing.T, srv *server.Server, nc *nats.Conn, mgr *jsm.Manager) error {
 			_, err := mgr.NewStream("TEST_STREAM", jsm.Subjects("TEST.*"))

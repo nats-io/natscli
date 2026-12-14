@@ -49,6 +49,10 @@ type SrvCheckCmd struct {
 	subjectsWarnIsSet        bool
 	subjectsCrit             int
 	subjectsCritIsSet        bool
+	lastMsgWarn              time.Duration
+	lastMsgWarnIsSet         bool
+	lastMsgCrit              time.Duration
+	lastMsgCritIsSet         bool
 
 	consumerName                        string
 	consumerAckOutstandingCritical      int
@@ -172,6 +176,8 @@ When set these settings will be used, but can be overridden using --lag-critical
 	stream.Flag("msgs-critical", "Critical if there are fewer than this many messages in the stream").PlaceHolder("MSGS").IsSetByUser(&c.streamMessagesCritIsSet).Uint64Var(&c.streamMessagesCrit)
 	stream.Flag("subjects-warn", "Critical threshold for subjects in the stream").PlaceHolder("SUBJECTS").IsSetByUser(&c.subjectsWarnIsSet).IntVar(&c.subjectsWarn)
 	stream.Flag("subjects-critical", "Warning threshold for subjects in the stream").PlaceHolder("SUBJECTS").IsSetByUser(&c.subjectsCritIsSet).IntVar(&c.subjectsCrit)
+	stream.Flag("last-msg-warn", "Warn if the stream has not received a message for this long").PlaceHolder("DURATION").IsSetByUser(&c.lastMsgWarnIsSet).DurationVar(&c.lastMsgWarn)
+	stream.Flag("last-msg-critical", "Critical if the stream has not received a message for this long").PlaceHolder("DURATION").IsSetByUser(&c.lastMsgCritIsSet).DurationVar(&c.lastMsgCrit)
 
 	consumer := check.Command("consumer", "Checks the health of a consumer").Action(c.checkConsumer)
 	consumer.Tag("scope:user", "impact:ro")
@@ -527,6 +533,12 @@ func (c *SrvCheckCmd) checkStream(_ *fisk.ParseContext) error {
 	}
 	if c.subjectsCritIsSet {
 		checkOpts.SubjectsCrit = c.subjectsCrit
+	}
+	if c.lastMsgWarnIsSet {
+		checkOpts.LastMessageWarn = c.lastMsgWarn.Seconds()
+	}
+	if c.lastMsgCritIsSet {
+		checkOpts.LastMessageCrit = c.lastMsgCrit.Seconds()
 	}
 
 	logger := api.NewDiscardLogger()
