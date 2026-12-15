@@ -503,8 +503,7 @@ func (c *backupCmd) restoreStream(dir string, edit *streamCmd) error {
 	}
 
 	if edit != nil {
-		// Restore only overrides replicas with a positive count and replaces placement as a whole.
-		edit.replicas = max(0, edit.replicas)
+		// Restore replaces placement as a whole.
 		if edit.placementCluster != "" || len(edit.placementTags) > 0 {
 			cfg.Placement = nil
 		}
