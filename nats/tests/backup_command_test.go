@@ -516,6 +516,45 @@ func TestBackupRestoreStream(t *testing.T) {
 	})
 }
 
+func TestBackupRestoreStreamEditFlags(t *testing.T) {
+	withJSServer(t, func(t *testing.T, srv *server.Server, nc *nats.Conn, mgr *jsm.Manager) error {
+		name := setupStreamTest(t, mgr, jsm.NoAck(), jsm.MaxConsumers(5))
+		dir := t.TempDir()
+		runNatsCli(t, fmt.Sprintf("--server='%s' backup stream %s '%s'", srv.ClientURL(), name, dir))
+		checkErr(t, mgr.DeleteStream(name), "delete failed")
+
+		restore := fmt.Sprintf("--server='%s' backup restore stream '%s'", srv.ClientURL(), dir)
+		err := runNatsCliWithError(t, restore, "--max-age=invalid")
+		if err == nil || !strings.Contains(err.Error(), "invalid maximum age limit") {
+			t.Fatalf("expected invalid age error, got %v", err)
+		}
+
+		runNatsCli(t, restore, "--description=restored --max-bytes=1MiB --metadata=env=test")
+		stream, err := mgr.LoadStream(name)
+		checkErr(t, err, "restored stream missing: %v", err)
+		cfg := stream.Configuration()
+		if cfg.Description != "restored" || cfg.MaxBytes != 1024*1024 || cfg.Metadata["env"] != "test" {
+			t.Errorf("expected restore overrides, got %+v", cfg)
+		}
+		if !cfg.NoAck || cfg.MaxConsumers != 5 {
+			t.Errorf("unexpected change to saved settings: %+v", cfg)
+		}
+
+		checkErr(t, mgr.DeleteStream(name), "delete failed")
+		runNatsCli(t, fmt.Sprintf("--server='%s' s restore '%s' --ack --max-bytes=2MiB --max-consumers=-1", srv.ClientURL(), dir))
+		stream, err = mgr.LoadStream(name)
+		checkErr(t, err, "restored stream missing: %v", err)
+		if stream.MaxConsumers() != -1 {
+			t.Errorf("expected unlimited consumers, got %d", stream.MaxConsumers())
+		}
+		if stream.NoAck() || stream.MaxBytes() != 2*1024*1024 {
+			t.Errorf("expected stream restore overrides, got %+v", stream.Configuration())
+		}
+
+		return nil
+	})
+}
+
 func TestBackupRestoreStreamWithConfig(t *testing.T) {
 	withJSServer(t, func(t *testing.T, srv *server.Server, nc *nats.Conn, mgr *jsm.Manager) error {
 		name := setupStreamTest(t, mgr)
@@ -555,7 +594,7 @@ func TestBackupRestoreStreamWithConfig(t *testing.T) {
 		cfgFile := overrideFile.Name()
 		overrideFile.Close()
 
-		output := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup restore stream %s --config='%s'", srv.ClientURL(), tmpDir, cfgFile)))
+		output := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup restore stream %s --config='%s' --max-msgs=42 --no-ack", srv.ClientURL(), tmpDir, cfgFile)))
 		if !expectMatchLine(t, output, fmt.Sprintf("Restored stream \"%s\"", name)) {
 			t.Errorf("Unexpected output :%s", output)
 		}
@@ -563,6 +602,10 @@ func TestBackupRestoreStreamWithConfig(t *testing.T) {
 		stream, err := mgr.LoadStream(name)
 		if err != nil {
 			t.Errorf("failed to load stream %s: %s", name, err)
+		}
+
+		if stream.MaxMsgs() != 42 || !stream.NoAck() {
+			t.Errorf("expected flags to override config, got %+v", stream.Configuration())
 		}
 
 		if stream.Description() != "restored with override" {
