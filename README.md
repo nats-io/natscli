@@ -791,6 +791,9 @@ critical the check will alert for fewer messages than the thresholds.
 `--subjects-warn=SUBJECTS` and `--subjects-critical=SUBJECTS` Checks the number of subjects in the stream.  If warn is 
 bigger than critical the logic will be inverted ensuring that no more than the thresholds exist in the stream.
 
+`--last-msg-warn=DURATION` and `--last-msg-critical=DURATION` Checks how long ago the stream last received a message,
+to detect a stream that publishers have stopped writing to. Purging or deleting messages does not reset this time.
+
 ##### Consumers
 
 The consumer check is concerned with message flow through a consumer and have various adjustable thresholds in duration
