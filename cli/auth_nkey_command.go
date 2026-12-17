@@ -38,6 +38,7 @@ type authNKCommand struct {
 	signFile       string
 	counterpartKey string
 	useB64         bool
+	alg            string
 }
 
 func configureAuthNkeyCommand(auth commandHost) {
@@ -50,6 +51,7 @@ func configureAuthNkeyCommand(auth commandHost) {
 	nkGen.Flag("public", "Output the public key").UnNegatableBoolVar(&c.pubOut)
 	nkGen.Flag("entropy", "Source of entropy eg. /dev/urandom").ExistingFileVar(&c.entropySource)
 	nkGen.Flag("output", "Write the key to a file").StringVar(&c.outFile)
+	nkGen.Flag("alg", anyAlgUsage+", defaults to mldsa44 for signing keys, xwing for curve and x25519 for x25519").PlaceHolder("ALG").StringVar(&c.alg)
 
 	nkShow := nk.Command("show", "Show the public key").Action(c.showAction)
 	nkShow.Arg("key", "File containing NKey to act on").Required().ExistingFileVar(&c.keyFile)
@@ -104,6 +106,11 @@ func (c *authNKCommand) genAction(_ *fisk.ParseContext) error {
 		return err
 	}
 
+	alg, err := c.algForType(prefix)
+	if err != nil {
+		return err
+	}
+
 	ef := rand.Reader
 	if c.entropySource != "" {
 		r, err := os.Open(c.entropySource)
@@ -120,9 +127,9 @@ func (c *authNKCommand) genAction(_ *fisk.ParseContext) error {
 		if fips.Enabled() {
 			return fips.DisabledError("nats auth nkey gen curve", "X25519")
 		}
-		kp, err = nkeys.CreateCurveKeysWithRand(ef)
+		kp, err = nkeys.CreateCurveKeysWithRand(alg, ef)
 	} else {
-		kp, err = nkeys.CreatePairWithRand(prefix, ef)
+		kp, err = nkeys.CreatePairWithRand(prefix, alg, ef)
 	}
 	if err != nil {
 		return fmt.Errorf("could not create %q: %w", prefix, err)
@@ -160,6 +167,27 @@ func (c *authNKCommand) genAction(_ *fisk.ParseContext) error {
 	}
 
 	return nil
+}
+
+// algForType resolves --alg for prefix, signing keys default to ML-DSA-44 and curve keys to X-Wing,
+// the x25519 type only produces X25519 keys
+func (c *authNKCommand) algForType(prefix nkeys.PrefixByte) (nkeys.Alg, error) {
+	if prefix != nkeys.PrefixByteCurve {
+		return parseSigningAlg(c.alg, nkeys.AlgMLDSA44)
+	}
+
+	if strings.ToLower(c.keyType) == "x25519" {
+		alg, err := parseCurveAlg(c.alg, nkeys.AlgX25519)
+		if err != nil {
+			return nkeys.AlgUnknown, err
+		}
+		if alg != nkeys.AlgX25519 {
+			return nkeys.AlgUnknown, fmt.Errorf("algorithm %q is not valid for x25519 keys, use the curve type", c.alg)
+		}
+		return alg, nil
+	}
+
+	return parseCurveAlg(c.alg, nkeys.AlgXWingMLDSA44)
 }
 
 func (c *authNKCommand) preForType(keyType string) (nkeys.PrefixByte, error) {

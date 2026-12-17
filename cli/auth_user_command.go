@@ -32,6 +32,7 @@ import (
 )
 
 type authUserCommand struct {
+	alg             string
 	userName        string
 	accountName     string
 	operatorName    string
@@ -85,6 +86,7 @@ func configureAuthUserCommand(auth commandHost) {
 	add.Arg("account", "Account to add the user to").StringVar(&c.accountName)
 	add.Flag("key", "The public key to use when signing the user").StringVar(&c.signingKey)
 	add.Flag("operator", "Operator to add the user to").StringVar(&c.operatorName)
+	add.Flag("alg", signingAlgUsage+", defaults to the signer algorithm").PlaceHolder("ALG").StringVar(&c.alg)
 	addCreateFlags(add, false)
 	add.Flag("force", "Overwrite existing files").Short('f').UnNegatableBoolVar(&c.force)
 	add.Flag("credential", "Writes credentials to a file").StringVar(&c.credFile)
@@ -354,6 +356,11 @@ func (c *authUserCommand) infoAction(_ *fisk.ParseContext) error {
 }
 
 func (c *authUserCommand) addAction(_ *fisk.ParseContext) error {
+	alg, err := signingAlgOption(c.alg)
+	if err != nil {
+		return err
+	}
+
 	auth, _, acct, err := au.SelectOperatorAccount(c.operatorName, c.accountName, true)
 	if err != nil {
 		return err
@@ -380,7 +387,7 @@ func (c *authUserCommand) addAction(_ *fisk.ParseContext) error {
 		return err
 	}
 
-	user, err = acct.Users().Add(c.userName, c.signingKey)
+	user, err = acct.Users().Add(c.userName, c.signingKey, ab.UserOptions{Algorithm: alg})
 	if err != nil {
 		return err
 	}
