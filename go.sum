@@ -132,8 +132,8 @@ github.com/nats-io/nats.go v1.56.1-0.20261228160433-7edcdd53fe42 h1:GgFruuRHcSWN
 github.com/nats-io/nats.go v1.56.1-0.20261228160433-7edcdd53fe42/go.mod h1:oc7XgqU3InRH8pr6ucwoIsl3NvAUxZvqsmXNhcf0ynI=
 github.com/nats-io/nkeys v1.0.0-0 h1:VKo8uvp8WkJ1p1jpYxPvAuaI4IGbquTN9DB8b6byXm0=
 github.com/nats-io/nkeys v1.0.0-0/go.mod h1:uW11UJeGch9rq87bAJivzw0wB1ns6ZmaumlPpcJbFB8=
-github.com/nats-io/nsc/v2 v2.16.1-0.20261222194610-f5f2fce0cebf h1:RW7aXQp2D5ilhr/OZUod3rgql/Gu1ueGmHb1foxI1qY=
-github.com/nats-io/nsc/v2 v2.16.1-0.20261222194610-f5f2fce0cebf/go.mod h1:CURj3XzFYj96CDokvuQ+PoEu0aXExq3/FeF4Wt0Su2s=
+github.com/nats-io/nsc/v2 v2.16.1-0.20261228161223-01288867c72d h1:UkSv6y6darWJ9nrkFfBv5lmaBGqaDpLzKLG6zAe7Y+A=
+github.com/nats-io/nsc/v2 v2.16.1-0.20261228161223-01288867c72d/go.mod h1:1gI0OL/UGlQKat0kWcRNWn50dhqOA5rju2IrUzVp878=
 github.com/nats-io/nuid v1.0.1 h1:5iA8DT8V7q8WK2EScv2padNa/rTESc1KdnPw4TC2paw=
 github.com/nats-io/nuid v1.0.1/go.mod h1:19wcPz3Ph3q0Jbyiqsd0kePYG7A95tJPxeL+1OSON2c=
 github.com/niemeyer/pretty v0.0.0-20200227124842-a10e7caefd8e/go.mod h1:zD1mROLANZcx1PVRCS0qkT7pwLkGfwJo4zjcN/Tysno=
