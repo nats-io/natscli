@@ -377,6 +377,7 @@ func RenderOperator(operator ab.Operator, claims *jwt.OperatorClaims, cols *colu
 	cols.AddSectionTitle("Configuration")
 	cols.AddRow("Name", operator.Name())
 	cols.AddRow("Subject", operator.Subject())
+	cols.AddRow("Algorithm", operator.Algorithm().String())
 	if tags, _ := operator.Tags().All(); len(tags) > 0 {
 		cols.AddStringsAsValue("Tags", tags)
 	}
@@ -415,6 +416,7 @@ func RenderAccount(acct ab.Account, operator ab.Operator, claims *jwt.AccountCla
 
 	cols.AddSectionTitle("Configuration")
 	cols.AddRow("Name", acct.Name())
+	cols.AddRow("Algorithm", acct.Algorithm().String())
 	cols.AddRow("Issuer", acct.Issuer())
 	if operator != nil {
 		cols.AddRow("Operator", operator.Name())
@@ -535,6 +537,7 @@ func RenderUser(user ab.User, acct ab.Account, cols *columns.Writer) error {
 	} else {
 		cols.AddRow("Account", user.IssuerAccount())
 	}
+	cols.AddRow("Algorithm", user.Algorithm().String())
 	cols.AddRow("Issuer", user.Issuer())
 	cols.AddRow("Scoped", scoped)
 	if tags, _ := user.Tags().All(); len(tags) > 0 {

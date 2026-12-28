@@ -28,9 +28,9 @@ import (
 )
 
 func TestJwtDecode(t *testing.T) {
-	mustKey := func(create func() (nkeys.KeyPair, error)) (nkeys.KeyPair, string) {
+	mustKey := func(create func(nkeys.Alg) (nkeys.KeyPair, error)) (nkeys.KeyPair, string) {
 		t.Helper()
-		kp, err := create()
+		kp, err := create(nkeys.AlgEd25519)
 		checkErr(t, err, "creating nkey: %v", err)
 		pub, err := kp.PublicKey()
 		checkErr(t, err, "reading public key: %v", err)

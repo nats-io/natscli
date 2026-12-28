@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        go: [ "1.26", "1.27" ]
+        go: [ "1.27" ]
         os:
           - ubuntu-latest
           - windows-latest
@@ -98,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        go: [ "1.26", "1.27" ]
+        go: [ "1.27" ]
 
     runs-on: ubuntu-latest
     steps:

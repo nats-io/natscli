@@ -36,6 +36,7 @@ import (
 )
 
 type authAccountCommand struct {
+	alg                     string
 	accountName             string
 	advertise               bool
 	advertiseIsSet          bool
@@ -149,6 +150,7 @@ func configureAuthAccountCommand(auth commandHost) {
 	add.Arg("account", "Unique name for this Account").StringVar(&c.accountName)
 	add.Flag("operator", "Operator to add the account to").StringVar(&c.operatorName)
 	add.Flag("key", "The operator signing key to sign the account with").StringVar(&c.signingKey)
+	add.Flag("alg", signingAlgUsage+", defaults to the Operator algorithm").PlaceHolder("ALG").StringVar(&c.alg)
 	addCreateFlags(add, false)
 	add.Flag("defaults", "Accept default values without prompting").UnNegatableBoolVar(&c.defaults)
 
@@ -290,6 +292,7 @@ func configureAuthAccountCommand(auth commandHost) {
 	skadd.Flag("unscoped", "Adds a unscoped signing key").UnNegatableBoolVar(&c.skUnscoped)
 	skadd.Flag("operator", "Operator to act on").StringVar(&c.operatorName)
 	skadd.Flag("description", "Description for the signing key").StringVar(&c.description)
+	skadd.Flag("alg", signingAlgUsage+", defaults to the Account algorithm").PlaceHolder("ALG").StringVar(&c.alg)
 	skadd.Flag("subscriptions", "Maximum allowed subscriptions").Default("-1").Int64Var(&c.maxSubs)
 	skadd.Flag("payload", "Maximum allowed payload").PlaceHolder("BYTES").StringVar(&c.maxPayloadString)
 	skadd.Flag("bearer", "Allows bearer tokens").Default("false").BoolVar(&c.bearerAllowed)
@@ -561,6 +564,12 @@ func (c *authAccountCommand) skInfoAction(_ *fisk.ParseContext) error {
 }
 
 func (c *authAccountCommand) skAddAction(_ *fisk.ParseContext) error {
+	alg, err := signingAlgOption(c.alg)
+	if err != nil {
+		return err
+	}
+	skOpts := ab.SigningKeyOptions{Algorithm: alg}
+
 	auth, _, acct, err := c.selectAccount(true)
 	if err != nil {
 		return err
@@ -577,7 +586,7 @@ func (c *authAccountCommand) skAddAction(_ *fisk.ParseContext) error {
 	}
 
 	if c.skRole == "" || c.skUnscoped {
-		k, err := acct.ScopedSigningKeys().Add()
+		k, err := acct.ScopedSigningKeys().Add(skOpts)
 		if err != nil {
 			return err
 		}
@@ -598,7 +607,7 @@ func (c *authAccountCommand) skAddAction(_ *fisk.ParseContext) error {
 		}
 	}
 
-	scope, err := acct.ScopedSigningKeys().AddScope(c.skRole)
+	scope, err := acct.ScopedSigningKeys().AddScope(c.skRole, skOpts)
 	if err != nil {
 		return err
 	}
@@ -1019,6 +1028,11 @@ func (c *authAccountCommand) parseStringOptions() error {
 }
 
 func (c *authAccountCommand) addAction(_ *fisk.ParseContext) error {
+	alg, err := signingAlgOption(c.alg)
+	if err != nil {
+		return err
+	}
+
 	auth, operator, err := c.selectOperator(true)
 	if err != nil {
 		return err
@@ -1038,7 +1052,7 @@ func (c *authAccountCommand) addAction(_ *fisk.ParseContext) error {
 		return fmt.Errorf("account %s already exist", c.accountName)
 	}
 
-	acct, err := operator.Accounts().Add(c.accountName)
+	acct, err := operator.Accounts().Add(c.accountName, ab.AccountOptions{Algorithm: alg})
 	if err != nil {
 		return err
 	}

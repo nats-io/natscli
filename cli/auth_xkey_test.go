@@ -32,12 +32,12 @@ func TestSealUnseal(t *testing.T) {
 	tDir := t.TempDir()
 	// Create two pairs of xkeys
 	ef := rand.Reader
-	p1, err := nkeys.CreateCurveKeysWithRand(ef)
+	p1, err := nkeys.CreateCurveKeysWithRand(nkeys.AlgX25519, ef)
 	if err != nil {
 		t.Error("Failed to create key")
 		t.FailNow()
 	}
-	p2, err := nkeys.CreateCurveKeysWithRand(ef)
+	p2, err := nkeys.CreateCurveKeysWithRand(nkeys.AlgX25519, ef)
 	if err != nil {
 		t.Error("Failed to create key")
 		t.FailNow()

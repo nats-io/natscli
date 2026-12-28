@@ -51,6 +51,7 @@ type authOperatorCommand struct {
 	encKey               string
 	tags                 []string
 	rmTags               []string
+	alg                  string
 }
 
 func configureAuthOperatorCommand(auth commandHost) {
@@ -65,6 +66,7 @@ func configureAuthOperatorCommand(auth commandHost) {
 	add.Flag("account-server", "URL for the account server").PlaceHolder("URL").URLVar(&c.accountServer)
 	add.Flag("signing-key", "Creates a signing key for this Operator").Default("true").BoolVar(&c.createSK)
 	add.Flag("tags", "Tags to assign to this Operator").StringsVar(&c.tags)
+	add.Flag("alg", signingAlgUsage+", defaults to mldsa44").PlaceHolder("ALG").StringVar(&c.alg)
 
 	info := op.Command("info", "Show Operator information").Alias("i").Alias("show").Alias("view").Action(c.infoAction)
 	info.Tag("scope:system", "impact:ro")
@@ -113,6 +115,7 @@ func configureAuthOperatorCommand(auth commandHost) {
 	skadd := sk.Command("add", "Adds a new Signing Key").Alias("new").Alias("create").Action(c.skAddAction)
 	skadd.Tag("scope:system", "impact:rw")
 	skadd.Arg("name", "Operator to act on").StringVar(&c.operatorName)
+	skadd.Flag("alg", signingAlgUsage+", defaults to the Operator algorithm").PlaceHolder("ALG").StringVar(&c.alg)
 
 	skrm := sk.Command("rm", "Removes a Signing Key").Alias("delete").Action(c.skRmAction)
 	skrm.Tag("scope:system", "impact:rw")
@@ -194,12 +197,17 @@ func (c *authOperatorCommand) skRmAction(_ *fisk.ParseContext) error {
 }
 
 func (c *authOperatorCommand) skAddAction(_ *fisk.ParseContext) error {
+	alg, err := signingAlgOption(c.alg)
+	if err != nil {
+		return err
+	}
+
 	auth, operator, err := c.selectOperator(true)
 	if err != nil {
 		return err
 	}
 
-	k, err := operator.SigningKeys().Add()
+	k, err := operator.SigningKeys().Add(ab.SigningKeyOptions{Algorithm: alg})
 	if err != nil {
 		return err
 	}
@@ -479,6 +487,11 @@ func (c *authOperatorCommand) lsAction(_ *fisk.ParseContext) error {
 }
 
 func (c *authOperatorCommand) addAction(_ *fisk.ParseContext) error {
+	alg, err := signingAlgOption(c.alg)
+	if err != nil {
+		return err
+	}
+
 	if c.operatorName == "" {
 		err := iu.AskOne(&survey.Input{
 			Message: "Operator Name",
@@ -498,7 +511,8 @@ func (c *authOperatorCommand) addAction(_ *fisk.ParseContext) error {
 		return fmt.Errorf("operator %s already exist", c.operatorName)
 	}
 
-	operator, err := auth.Operators().Add(c.operatorName)
+	// the system account and signing key follow the operator algorithm
+	operator, err := auth.Operators().Add(c.operatorName, ab.OperatorOptions{Algorithm: alg})
 	if err != nil {
 		return err
 	}
