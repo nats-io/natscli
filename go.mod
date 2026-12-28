@@ -22,7 +22,7 @@ require (
 	github.com/nats-io/jsm.go v0.5.3-0.20261215104634-b2cb62f0bcb9
 	github.com/nats-io/jwt/v2 v2.10.0-0
 	github.com/nats-io/nats-server/v2 v2.15.5-0.20261222202101-11132b3f5e78
-	github.com/nats-io/nats.go v1.56.1-0.20261223135959-c68824338dcd
+	github.com/nats-io/nats.go v1.56.1-0.20261228160433-7edcdd53fe42
 	github.com/nats-io/nkeys v1.0.0-0
 	github.com/nats-io/nuid v1.0.1
 	github.com/prometheus/client_golang v1.25.0
