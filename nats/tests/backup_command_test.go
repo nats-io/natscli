@@ -743,3 +743,192 @@ func TestBackupAccount(t *testing.T) {
 		return nil
 	})
 }
+
+func TestBackupRestoreChunkSize(t *testing.T) {
+	chunkCountRe := regexp.MustCompile(`using (\d+) chunks`)
+	parseChunkCount := func(t *testing.T, output string) int {
+		t.Helper()
+		m := chunkCountRe.FindStringSubmatch(output)
+		if len(m) != 2 {
+			t.Fatalf("expected chunk count in output, got: %s", output)
+		}
+		n, err := strconv.Atoi(m[1])
+		checkErr(t, err, "invalid chunk count %q: %v", m[1], err)
+		return n
+	}
+
+	t.Run("stream and account commands accept chunk-size", func(t *testing.T) {
+		withJSServer(t, func(t *testing.T, srv *server.Server, nc *nats.Conn, mgr *jsm.Manager) error {
+			streamName := setupStreamTest(t, mgr, jsm.FileStorage())
+			for i := range 20 {
+				_, err := nc.Request("ORDERS.new", fmt.Appendf(nil, "payload-%02d-%s", i, RandomString(256)), time.Second)
+				checkErr(t, err, "publish failed: %v", err)
+			}
+
+			stream, err := mgr.LoadStream(streamName)
+			checkErr(t, err, "load failed: %v", err)
+			preState, err := stream.State()
+			checkErr(t, err, "state failed: %v", err)
+
+			accountDir := filepath.Join(t.TempDir(), "account")
+			backupOut := string(runNatsCli(t, fmt.Sprintf("--server='%s' --trace backup account '%s' --chunk-size=1KiB --force", srv.ClientURL(), accountDir)))
+			if !strings.Contains(backupOut, "Received 1.0 KiB chunk") {
+				t.Fatalf("expected 1.0 KiB chunks in account backup trace output, got: %s", backupOut)
+			}
+
+			streamDir := filepath.Join(accountDir, streamName)
+			err = mgr.DeleteStream(streamName)
+			checkErr(t, err, "delete failed: %v", err)
+
+			traceOut := string(runNatsCli(t, fmt.Sprintf("--server='%s' --trace backup restore stream '%s' --chunk-size=512", srv.ClientURL(), streamDir)))
+			if !strings.Contains(traceOut, "Sent 512 B chunk") {
+				t.Fatalf("expected 512 B chunks in trace output, got: %s", traceOut)
+			}
+
+			restored, err := mgr.LoadStream(streamName)
+			checkErr(t, err, "restored stream missing: %v", err)
+			postState, err := restored.State()
+			checkErr(t, err, "state failed: %v", err)
+			if postState.Msgs != preState.Msgs || postState.LastSeq != preState.LastSeq {
+				t.Fatalf("restored stream state differed: %+v vs %+v", postState, preState)
+			}
+
+			err = mgr.DeleteStream(streamName)
+			checkErr(t, err, "delete failed: %v", err)
+			acctDefaultOut := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup restore account '%s'", srv.ClientURL(), accountDir)))
+			defaultChunks := parseChunkCount(t, acctDefaultOut)
+
+			err = mgr.DeleteStream(streamName)
+			checkErr(t, err, "delete failed: %v", err)
+			acctSmallOut := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup restore account '%s' --chunk-size=512", srv.ClientURL(), accountDir)))
+			smallChunks := parseChunkCount(t, acctSmallOut)
+			if smallChunks <= defaultChunks {
+				t.Fatalf("expected more chunks with --chunk-size=512 (%d) than default (%d)", smallChunks, defaultChunks)
+			}
+
+			restored, err = mgr.LoadStream(streamName)
+			checkErr(t, err, "restored account stream missing: %v", err)
+			postState, err = restored.State()
+			checkErr(t, err, "state failed: %v", err)
+			if postState.Msgs != preState.Msgs || postState.LastSeq != preState.LastSeq {
+				t.Fatalf("restored account stream state differed: %+v vs %+v", postState, preState)
+			}
+
+			return nil
+		})
+	})
+
+	t.Run("restore account succeeds with low destination max_payload", func(t *testing.T) {
+		withJSServer(t, func(t *testing.T, srcSrv *server.Server, srcNC *nats.Conn, srcMgr *jsm.Manager) error {
+			streamName := setupStreamTest(t, srcMgr, jsm.FileStorage())
+			const msgCount = 40
+			for range msgCount {
+				_, err := srcNC.Request("ORDERS.chunk", []byte(RandomString(512)), time.Second)
+				checkErr(t, err, "publish failed: %v", err)
+			}
+
+			accountDir := filepath.Join(t.TempDir(), "account")
+			runNatsCli(t, fmt.Sprintf("--server='%s' backup account '%s' --force", srcSrv.ClientURL(), accountDir))
+
+			dstOpts := &server.Options{
+				JetStream:  true,
+				StoreDir:   t.TempDir(),
+				Port:       -1,
+				Host:       "localhost",
+				MaxPayload: 1025,
+			}
+			dstSrv, err := server.NewServer(dstOpts)
+			checkErr(t, err, "could not create destination server: %v", err)
+			go dstSrv.Start()
+			defer dstSrv.Shutdown()
+			if !dstSrv.ReadyForConnections(5 * time.Second) {
+				t.Fatalf("destination server did not start")
+			}
+
+			dstNC, err := nats.Connect(dstSrv.ClientURL())
+			checkErr(t, err, "could not connect to destination server: %v", err)
+			defer dstNC.Close()
+			dstMgr, err := jsm.New(dstNC)
+			checkErr(t, err, "could not create destination manager: %v", err)
+
+			// Default restore clamps to destination max_payload (1025).
+			clampedOut := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup restore account '%s'", dstSrv.ClientURL(), accountDir)))
+			clampedChunks := parseChunkCount(t, clampedOut)
+			restored, err := dstMgr.LoadStream(streamName)
+			checkErr(t, err, "restored stream missing: %v", err)
+			state, err := restored.State()
+			checkErr(t, err, "state failed: %v", err)
+			if state.Msgs != msgCount {
+				t.Fatalf("expected %d messages, got %d", msgCount, state.Msgs)
+			}
+
+			// Explicit --chunk-size larger than max_payload also clamps and succeeds.
+			err = dstMgr.DeleteStream(streamName)
+			checkErr(t, err, "delete failed: %v", err)
+			largeOut := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup restore account '%s' --chunk-size=4096", dstSrv.ClientURL(), accountDir)))
+			if got := parseChunkCount(t, largeOut); got != clampedChunks {
+				t.Fatalf("expected --chunk-size=4096 to clamp to %d chunks, got %d", clampedChunks, got)
+			}
+			restored, err = dstMgr.LoadStream(streamName)
+			checkErr(t, err, "restored stream missing after clamped chunk-size: %v", err)
+			state, err = restored.State()
+			checkErr(t, err, "state failed: %v", err)
+			if state.Msgs != msgCount {
+				t.Fatalf("expected %d messages after clamped chunk-size, got %d", msgCount, state.Msgs)
+			}
+
+			// Explicit --chunk-size smaller than max_payload uses smaller chunks and succeeds.
+			err = dstMgr.DeleteStream(streamName)
+			checkErr(t, err, "delete failed: %v", err)
+			smallOut := string(runNatsCli(t, fmt.Sprintf("--server='%s' backup restore account '%s' --chunk-size=512", dstSrv.ClientURL(), accountDir)))
+			if got := parseChunkCount(t, smallOut); got <= clampedChunks {
+				t.Fatalf("expected more chunks with --chunk-size=512 (%d) than max_payload-clamped (%d)", got, clampedChunks)
+			}
+			restored, err = dstMgr.LoadStream(streamName)
+			checkErr(t, err, "restored stream missing after explicit chunk-size: %v", err)
+			state, err = restored.State()
+			checkErr(t, err, "state failed: %v", err)
+			if state.Msgs != msgCount {
+				t.Fatalf("expected %d messages after explicit chunk-size, got %d", msgCount, state.Msgs)
+			}
+
+			return nil
+		})
+	})
+
+	t.Run("invalid chunk-size rejected", func(t *testing.T) {
+		withJSServer(t, func(t *testing.T, srv *server.Server, nc *nats.Conn, mgr *jsm.Manager) error {
+			fixture := setupBackupFixture(t, srv, nc, mgr)
+			accountDir := filepath.Join(t.TempDir(), "account")
+			runNatsCli(t, fmt.Sprintf("--server='%s' backup account '%s' --force", srv.ClientURL(), accountDir))
+
+			cases := []struct {
+				val     string
+				wantErr string
+			}{
+				{val: "0", wantErr: "chunk size must be greater than zero"},
+				{val: "-1", wantErr: "chunk size must be greater than zero"},
+				{val: "notabytesize", wantErr: "invalid bytes specification"},
+				{val: "4GB", wantErr: "exceeds maximum allowed size"},
+			}
+			for _, tc := range cases {
+				for _, cmd := range []string{
+					fmt.Sprintf("--server='%s' backup account '%s' --force --chunk-size=%s", srv.ClientURL(), filepath.Join(t.TempDir(), "out"), tc.val),
+					fmt.Sprintf("--server='%s' backup restore stream '%s' --chunk-size=%s", srv.ClientURL(), fixture.dir, tc.val),
+					fmt.Sprintf("--server='%s' backup restore account '%s' --chunk-size=%s", srv.ClientURL(), accountDir, tc.val),
+				} {
+					out, err := runNatsCliCore(t, "", nil, cmd)
+					if err == nil {
+						t.Errorf("expected error for command %q, got nil", cmd)
+						continue
+					}
+					if !strings.Contains(string(out), tc.wantErr) {
+						t.Errorf("expected %q in output for %q, got: %s", tc.wantErr, cmd, string(out))
+					}
+				}
+			}
+
+			return nil
+		})
+	})
+}

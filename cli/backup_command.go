@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -164,6 +165,7 @@ func (c *backupCmd) accountBackupCommand(parent *fisk.CmdClause, name string) *f
 	cmd.Arg("target", "Directory to create the backup in").Required().StringVar(&c.target)
 	cmd.Flag("check", "Checks the Stream for health prior to backup").UnNegatableBoolVar(&c.healthCheck)
 	cmd.Flag("consumers", "Enable or disable consumer backups").Default("true").BoolVar(&c.snapShotConsumers)
+	cmd.Flag("chunk-size", "Sets a specific chunk size that the server will send").StringVar(&c.chunkSize)
 	cmd.Flag("force", "Perform backup without prompting").Short('f').UnNegatableBoolVar(&c.force)
 	cmd.Flag("critical-warnings", "Treat warnings as failures").Short('w').UnNegatableBoolVar(&c.failOnWarn)
 
@@ -179,6 +181,7 @@ func (c *backupCmd) streamRestoreCommand(parent *fisk.CmdClause, name string) *f
 	cmd.Arg("file", "The directory holding the backup to restore").Required().ExistingDirVar(&c.source)
 	cmd.Flag("progress", "Enables or disables progress reporting using a progress bar").Default("true").BoolVar(&c.showProgress)
 	cmd.Flag("config", "Load a different configuration when restoring the stream").ExistingFileVar(&c.inputFile)
+	cmd.Flag("chunk-size", "Sets a specific chunk size to send to the server").StringVar(&c.chunkSize)
 	edit.configFlags(cmd, true)
 
 	return cmd
@@ -190,6 +193,7 @@ func (c *backupCmd) accountRestoreCommand(parent *fisk.CmdClause, name string) *
 	cmd.Arg("directory", "The directory holding the account backup to restore").Required().ExistingDirVar(&c.source)
 	cmd.Flag("cluster", "Place the stream in a specific cluster").StringVar(&c.placementCluster)
 	cmd.Flag("tag", "Place the stream on servers that has specific tags (pass multiple times)").StringsVar(&c.placementTags)
+	cmd.Flag("chunk-size", "Sets a specific chunk size to send to the server").StringVar(&c.chunkSize)
 
 	return cmd
 }
@@ -348,8 +352,30 @@ func (c *backupCmd) streamAction(_ *fisk.ParseContext) error {
 	return nil
 }
 
+func (c *backupCmd) parseChunkSize(defaultSize int) (int, error) {
+	if c.chunkSize == "" {
+		return defaultSize, nil
+	}
+
+	chunkSize, err := iu.ParseStringAsBytes(c.chunkSize, 32)
+	if err != nil {
+		return 0, err
+	}
+	if chunkSize <= 0 {
+		return 0, fmt.Errorf("chunk size must be greater than zero")
+	}
+	if chunkSize > math.MaxInt32 {
+		return 0, fmt.Errorf("chunk size %q exceeds maximum allowed size", c.chunkSize)
+	}
+
+	return int(chunkSize), nil
+}
+
 func (c *backupCmd) accountAction(_ *fisk.ParseContext) error {
-	var err error
+	chunkSize, err := c.parseChunkSize(128 * 1024)
+	if err != nil {
+		return err
+	}
 
 	_, mgr, err := prepareHelper("", natsOpts()...)
 	fisk.FatalIfError(err, "setup failed")
@@ -405,7 +431,7 @@ func (c *backupCmd) accountAction(_ *fisk.ParseContext) error {
 	var warns []error
 
 	for _, s := range streams {
-		err = backupStream(s, false, c.snapShotConsumers, c.healthCheck, filepath.Join(c.target, s.Name()), 128*1024, 0)
+		err = backupStream(s, false, c.snapShotConsumers, c.healthCheck, filepath.Join(c.target, s.Name()), chunkSize, 0)
 		if errors.Is(err, jsm.ErrMemoryStreamNotSupported) {
 			fmt.Printf("Backup of %s failed: %v\n", s.Name(), err)
 			warns = append(warns, fmt.Errorf("%s: %w", s.Name(), err))
@@ -440,6 +466,11 @@ func (c *backupCmd) accountAction(_ *fisk.ParseContext) error {
 }
 
 func (c *backupCmd) restoreStream(dir string, edit *streamCmd) error {
+	chunkSize, err := c.parseChunkSize(0)
+	if err != nil {
+		return err
+	}
+
 	_, mgr, err := prepareHelper("", natsOpts()...)
 	fisk.FatalIfError(err, "setup failed")
 
@@ -484,6 +515,9 @@ func (c *backupCmd) restoreStream(dir string, edit *streamCmd) error {
 		ropts = append(ropts, jsm.RestoreNotify(cb))
 	} else {
 		ropts = append(ropts, jsm.SnapshotDebug())
+	}
+	if chunkSize > 0 {
+		ropts = append(ropts, jsm.SnapshotChunkSize(chunkSize))
 	}
 
 	cfg := bm.Config
@@ -543,6 +577,10 @@ func (c *backupCmd) restoreStream(dir string, edit *streamCmd) error {
 }
 
 func (c *backupCmd) restoreAccountAction(_ *fisk.ParseContext) error {
+	if _, err := c.parseChunkSize(0); err != nil {
+		return err
+	}
+
 	_, mgr, err := prepareHelper("", natsOpts()...)
 	fisk.FatalIfError(err, "setup failed")
 	streams, err := mgr.StreamNames(nil)
