@@ -639,6 +639,9 @@ func ParseStringAsBytes(s string, bitSize int) (int64, error) {
 		}
 		return num, nil
 	}
+	if errors.Is(err, strconv.ErrRange) {
+		return 0, bytesOutOfRangeError(bitSize)
+	}
 
 	matches := bytesUnitSplitter.FindStringSubmatch(s)
 
@@ -648,7 +651,7 @@ func ParseStringAsBytes(s string, bitSize int) (int64, error) {
 
 	num, err = strconv.ParseInt(matches[1], 10, bitSize)
 	if err != nil {
-		return 0, fmt.Errorf("%w: %v", errBytesOutOfRangeString, fmt.Sprintf("maximum value %v", humanize.Comma(bitSizeRange[bitSize])))
+		return 0, bytesOutOfRangeError(bitSize)
 	}
 
 	suffix := matches[2]
@@ -658,9 +661,18 @@ func ParseStringAsBytes(s string, bitSize int) (int64, error) {
 	if !ok {
 		return 0, fmt.Errorf("invalid bytes specification %v: %w", s, errInvalidByteString)
 	}
+
+	// the unit multiplier can push an in-range number past the limit for bitSize
+	if num > bitSizeRange[bitSize]>>mult {
+		return 0, bytesOutOfRangeError(bitSize)
+	}
 	num *= 1 << mult
 
 	return num, nil
+}
+
+func bytesOutOfRangeError(bitSize int) error {
+	return fmt.Errorf("%w: %v", errBytesOutOfRangeString, fmt.Sprintf("maximum value %v", humanize.Comma(bitSizeRange[bitSize])))
 }
 
 // ParseApiLevel takes an api level string and converts it to an unsigned int for comparison.
