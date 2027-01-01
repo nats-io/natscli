@@ -262,6 +262,19 @@ func TestCLIAdd(t *testing.T) {
 			t.Fatalf("Invalid metadata: %v", stream.Metadata())
 		}
 
+		// max value size is a 32 bit value, larger sizes should be rejected rather than wrap around
+		err = runNatsCliWithError(t, fmt.Sprintf("--server='%s' kv add LARGE --max-value-size 3G", srv.ClientURL()))
+		if err == nil {
+			t.Fatalf("expected an error for a max value size above the 32 bit limit")
+		}
+		known, err = mgr.IsKnownStream("KV_LARGE")
+		if err != nil {
+			t.Fatalf("known failed: %s", err)
+		}
+		if known {
+			t.Fatalf("stream should not have been created")
+		}
+
 		return nil
 	})
 }

@@ -783,7 +783,7 @@ func (c *streamCmd) subjectsAction(_ *fisk.ParseContext) (err error) {
 
 func (c *streamCmd) parseLimitStrings(_ *fisk.ParseContext) (err error) {
 	if c.maxBytesLimitString != "" {
-		c.maxBytesLimit, err = iu.ParseStringAsBytes(c.maxBytesLimitString, 32)
+		c.maxBytesLimit, err = iu.ParseStringAsBytes(c.maxBytesLimitString, 64)
 		if err != nil {
 			return err
 		}

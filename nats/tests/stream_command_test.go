@@ -45,6 +45,17 @@ func TestStreamAdd(t *testing.T) {
 			t.Errorf("expected async persistence mode but got %s", s.PersistenceMode())
 		}
 
+		// max bytes is a 64 bit value
+		checkErr(t, s.Delete(), "delete failed")
+		runNatsCli(t, fmt.Sprintf("--server='%s' stream add %s --defaults --subjects=test --max-bytes 3000000000", srv.ClientURL(), name))
+		s, err = mgr.LoadStream(name)
+		if err != nil {
+			t.Fatalf("failed to add stream %s: %s", name, err)
+		}
+		if s.MaxBytes() != 3000000000 {
+			t.Errorf("expected max bytes 3000000000 but got %d", s.MaxBytes())
+		}
+
 		return nil
 	})
 }
